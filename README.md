@@ -1,4 +1,4 @@
-# pdfgrep für Android 1.0 (Android 8 und neuer)
+# pdfgrep für Android 1.1 (Android 8 und neuer)
 
 Durchsucht alle PDFs eines Ordners samt Unterordnern nach einem Text – ohne Groß-/Kleinschreibung (`--ignore-case`),
 ohne Internetzugriff.
@@ -8,6 +8,7 @@ ohne Internetzugriff.
 ## Bedienung
 1. Beim ersten Start „Zugriff auf alle Dateien“ erlauben und einen Ordner wählen – er wird gemerkt.
 2. Suchtext eingeben, „Suchen“. Gefundene PDFs erscheinen sofort mit Trefferzahl, Seiten und Textausschnitt.
+   Jede Suche wird gespeichert; `▼` neben dem Suchfeld zeigt die Liste, Antippen sucht erneut.
 3. PDF antippen: Es öffnet sich beim ersten Treffer, alle Treffer sind markiert. `‹` `›` springt von Treffer zu Treffer,
    Zoom mit zwei Fingern oder Doppeltippen.
 4. `↗` oben rechts (oder langes Drücken in der Liste) öffnet das PDF in einer anderen installierten App.

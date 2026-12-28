@@ -22,15 +22,20 @@ import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
+import android.widget.ArrayAdapter;
 import android.widget.BaseAdapter;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.ListPopupWindow;
 import android.widget.ListView;
 import android.widget.TextView;
 
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader;
 import com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException;
+
+import org.json.JSONArray;
+import org.json.JSONException;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -106,8 +111,14 @@ public class MainActivity extends Activity {
         field.setText(prefs.getString("text", ""));
         field.setOnEditorActionListener((v, id, e) -> { if (e == null || e.getAction() == 0) start(); return true; });
         line.addView(field, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView drop = V.text(this, "▼", 18);
+        drop.setGravity(Gravity.CENTER);
+        drop.setContentDescription("Bisherige Suchen");
+        V.ripple(drop);
+        drop.setOnClickListener(v -> history());
+        line.addView(drop, V.dp(this, 44), V.dp(this, 50));
         go = V.button(this, "Suchen", V.GREEN, v -> { if (run != 0) stop(); else start(); });
-        LinearLayout.LayoutParams gp = new LinearLayout.LayoutParams(V.dp(this, 124), V.dp(this, 50));
+        LinearLayout.LayoutParams gp = new LinearLayout.LayoutParams(V.dp(this, 112), V.dp(this, 50));
         gp.leftMargin = V.dp(this, 8);
         line.addView(go, gp);
         top.addView(line, V.top(this, 8));
@@ -181,6 +192,55 @@ public class MainActivity extends Activity {
         });
     }
 
+    // ---- Bisherige Suchen ----
+
+    /** Neueste zuerst. */
+    private List<String> searches() {
+        List<String> l = new ArrayList<>();
+        try {
+            JSONArray a = new JSONArray(prefs.getString("searches", "[]"));
+            for (int i = 0; i < a.length(); i++) l.add(a.getString(i));
+        } catch (JSONException e) {
+            // unlesbar: leer anfangen
+        }
+        String last = prefs.getString("text", ""); // aus Version 1.0
+        if (l.isEmpty() && !last.isEmpty()) l.add(last);
+        return l;
+    }
+
+    private void remember(String text) {
+        List<String> l = searches();
+        l.removeIf(s -> s.equalsIgnoreCase(text));
+        l.add(0, text);
+        while (l.size() > 200) l.remove(l.size() - 1);
+        prefs.edit().putString("text", text).putString("searches", new JSONArray(l).toString()).apply();
+    }
+
+    private void history() {
+        getSystemService(InputMethodManager.class).hideSoftInputFromWindow(field.getWindowToken(), 0);
+        List<String> l = searches();
+        if (l.isEmpty()) { status.setText("Noch keine Suchen gespeichert."); return; }
+        List<String> rows = new ArrayList<>(l);
+        rows.add("🗑  Liste leeren");
+        ListPopupWindow w = new ListPopupWindow(this);
+        w.setAnchorView(field);
+        w.setWidth(field.getRootView().getWidth() - V.dp(this, 24));
+        w.setModal(true);
+        w.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, rows));
+        w.setOnItemClickListener((p, v, i, id) -> {
+            w.dismiss();
+            if (i == l.size()) {
+                new AlertDialog.Builder(this).setMessage("Alle gespeicherten Suchen löschen?").setNegativeButton("Abbrechen", null)
+                        .setPositiveButton("Löschen", (d, k) -> prefs.edit().remove("searches").remove("text").apply()).show();
+                return;
+            }
+            stop();
+            field.setText(l.get(i));
+            start();
+        });
+        w.show();
+    }
+
     // ---- Suche ----
 
     private void start() {
@@ -189,7 +249,7 @@ public class MainActivity extends Activity {
         if (q.isEmpty()) { status.setText("Bitte einen Suchtext eingeben."); return; }
         getSystemService(InputMethodManager.class).hideSoftInputFromWindow(field.getWindowToken(), 0);
         field.clearFocus();
-        prefs.edit().putString("text", text).apply();
+        remember(text);
         if (!folder.isDirectory()) { status.setText("Der Ordner ist nicht erreichbar (SD-Karte entfernt?)."); return; }
         hits.clear();
         skipped.clear();
