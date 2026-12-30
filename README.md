@@ -1,5 +1,7 @@
 # pdfgrep für Android 1.1 (Android 8 und neuer)
 
+**Deutsch** · [English](README.en.md)
+
 Durchsucht alle PDFs eines Ordners samt Unterordnern nach einem Text – ohne Groß-/Kleinschreibung (`--ignore-case`),
 ohne Internetzugriff.
 
